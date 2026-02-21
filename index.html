@@ -3,96 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>给你的爱心</title>
+    <title>永远爱你 - 3D华丽版</title>
     <style>
-        body {
-            margin: 0;
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-        canvas {
-            display: block;
-        }
-        .text {
+        body { margin: 0; background: #000; overflow: hidden; }
+        #container { position: absolute; width: 100%; height: 100%; }
+        .text-overlay {
             position: absolute;
-            color: #ff5e99;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff2d75;
             font-family: "Microsoft YaHei", sans-serif;
-            font-size: 24px;
-            bottom: 10%;
-            text-shadow: 0 0 10px #ff5e99;
+            font-size: 4rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px #ff2d75, 0 0 40px #ff2d75;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.8;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+        }
+        #music-control {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
         }
     </style>
 </head>
 <body>
-    <canvas id="heart"></canvas>
-    <div class="text">✨ 小米为你准备的惊喜 ✨</div>
+    <div class="text-overlay">永远爱你</div>
+    <div id="container"></div>
+    <audio id="bgm" loop src="https://m801.music.126.net/20240321204558/9f8c6e7a2e3a1f4b5c6d7e8f9a0b1c2d/jdymusic/obj/wo3DlMOGwrbDjj7DisKw/28479536834/6253/634b/630b/c34e320f666f4618a80d75a8a7288f34.mp3"></audio>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
-        const canvas = document.getElementById("heart");
-        const ctx = canvas.getContext("2d");
-        let width, height;
+        let scene, camera, renderer, particles;
+        const particleCount = 5000;
 
-        function resize() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById("container").appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                const t = Math.random() * Math.PI * 2;
+                // 心形公式
+                const x = 16 * Math.pow(Math.sin(t), 3) / 10;
+                const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 10;
+                const z = (Math.random() - 0.5) * 0.5;
+
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+
+                colors[i * 3] = 1; // R
+                colors[i * 3 + 1] = 0.17; // G
+                colors[i * 3 + 2] = 0.46; // B
+            }
+
+            geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.03,
+                vertexColors: true,
+                transparent: true,
+                blending: THREE.AdditiveBlending
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            window.addEventListener("resize", onWindowResize, false);
+            document.body.addEventListener("click", () => {
+                document.getElementById("bgm").play();
+            });
         }
-        window.addEventListener("resize", resize);
-        resize();
 
-        const heart = [];
-        const heartSize = 15;
-        const precision = 0.1;
-
-        for (let t = -Math.PI; t <= Math.PI; t += precision) {
-            const x = 16 * Math.pow(Math.sin(t), 3);
-            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-            heart.push({ x: x * heartSize, y: y * heartSize });
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
         }
-
-        const particles = [];
-        class Particle {
-            constructor() {
-                this.reset();
-            }
-            reset() {
-                const target = heart[Math.floor(Math.random() * heart.length)];
-                this.x = width / 2;
-                this.y = height / 2;
-                this.targetX = target.x + width / 2;
-                this.targetY = target.y + height / 2;
-                this.vx = (Math.random() - 0.5) * 2;
-                this.vy = (Math.random() - 0.5) * 2;
-                this.life = Math.random() * 50 + 50;
-                this.alpha = 1;
-            }
-            draw() {
-                ctx.fillStyle = `rgba(255, 94, 153, ${this.alpha})`;
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, 1.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            update() {
-                this.x += (this.targetX - this.x) * 0.05 + this.vx;
-                this.y += (this.targetY - this.y) * 0.05 + this.vy;
-                this.alpha -= 0.005;
-                if (this.alpha <= 0) this.reset();
-            }
-        }
-
-        for (let i = 0; i < 300; i++) particles.push(new Particle());
 
         function animate() {
-            ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
-            ctx.fillRect(0, 0, width, height);
-            particles.forEach(p => {
-                p.update();
-                p.draw();
-            });
             requestAnimationFrame(animate);
+            particles.rotation.y += 0.01;
+            particles.rotation.x += 0.005;
+            
+            const time = Date.now() * 0.005;
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3 + 2] += Math.sin(time + i) * 0.002;
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+
+            renderer.render(scene, camera);
         }
+
+        init();
         animate();
     </script>
 </body>
