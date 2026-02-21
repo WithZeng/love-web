@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>给你的爱心</title>
+    <style>
+        body {
+            margin: 0;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+        }
+        .text {
+            position: absolute;
+            color: #ff5e99;
+            font-family: "Microsoft YaHei", sans-serif;
+            font-size: 24px;
+            bottom: 10%;
+            text-shadow: 0 0 10px #ff5e99;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="heart"></canvas>
+    <div class="text">✨ 小米为你准备的惊喜 ✨</div>
+    <script>
+        const canvas = document.getElementById("heart");
+        const ctx = canvas.getContext("2d");
+        let width, height;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        const heart = [];
+        const heartSize = 15;
+        const precision = 0.1;
+
+        for (let t = -Math.PI; t <= Math.PI; t += precision) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            heart.push({ x: x * heartSize, y: y * heartSize });
+        }
+
+        const particles = [];
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                const target = heart[Math.floor(Math.random() * heart.length)];
+                this.x = width / 2;
+                this.y = height / 2;
+                this.targetX = target.x + width / 2;
+                this.targetY = target.y + height / 2;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.life = Math.random() * 50 + 50;
+                this.alpha = 1;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 94, 153, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            update() {
+                this.x += (this.targetX - this.x) * 0.05 + this.vx;
+                this.y += (this.targetY - this.y) * 0.05 + this.vy;
+                this.alpha -= 0.005;
+                if (this.alpha <= 0) this.reset();
+            }
+        }
+
+        for (let i = 0; i < 300; i++) particles.push(new Particle());
+
+        function animate() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+            ctx.fillRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
